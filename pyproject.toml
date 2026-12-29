@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bbb-presentation-downloader"
+dynamic = ["version"]
+description = "Download and verify BigBlueButton presentation recordings."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["bigbluebutton", "offline", "recordings", "downloader"]
+
+[project.scripts]
+bbb = "download_bbb:main"
+
+[tool.setuptools]
+py-modules = ["download_bbb", "bbb_input"]
+
+[tool.setuptools.dynamic]
+version = {attr = "bbb_input.VERSION"}
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+extend-select = ["I"]

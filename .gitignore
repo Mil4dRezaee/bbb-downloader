@@ -1,0 +1,26 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+build/
+dist/
+*.egg-info/
+*.spec
+*.exe
+*.jar
+*.meeting
+*.zip
+*.part*
+*.txt
+*.log
+.env*
+downloads/
+BBB Downloader/
+report.json
+manifest.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

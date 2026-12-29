@@ -1,9 +1,7 @@
 # Security and privacy
 
-Run the downloader as an ordinary user in a private directory. Use trusted links, output paths and player archives. Treat downloaded media, SVG and HTML as untrusted content. Keep Python, FFmpeg and your viewer updated.
+Only save recordings you have permission to access. Use an ordinary account, a private output directory and trusted sources. The downloader contacts input hosts and can follow redirects. Do not expose it as a web service or process untrusted lists on a privileged host.
 
-This is a local CLI. It can contact arbitrary HTTP(S) hosts and follow redirects, so do not expose it as a service that accepts untrusted URLs. Do not run it with untrusted input on a privileged host.
+Keep FFmpeg, Java and your viewer updated. Only use a trusted player archive. Treat downloaded HTML, SVG and media as untrusted. Keep links, reports and session folders private. Prefer interactive input or a private text file to avoid URLs in shell history.
 
-A link can grant access to a recording. Prefer the interactive prompt or a private file over shell history. Keep manifests, reports and downloaded assets private. The ignore rules do not cover every custom output path.
-
-If reporting a problem, reproduce it with synthetic data. Report sensitive issues privately to the repository maintainer and omit access links, credentials, personal metadata and recordings.
+Report sensitive issues privately to the maintainer. Use synthetic data for public bug reports.

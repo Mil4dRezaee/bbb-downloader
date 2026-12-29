@@ -1,83 +1,81 @@
 # BBB Downloader
 
-Save BigBlueButton presentation recordings for offline use on Windows and Linux. Supply one playback URL, a UTF-8 links file or a stream of URLs. The downloader keeps the original media, slides and timing data together. It does not render a single MP4.
+A Go command-line tool that saves BigBlueButton presentations for offline use. Download one recording or a list of lectures with synchronized assets, concurrent transfers, resumable downloads and media validation. The output preserves separate streams, slides and timing data. It does not render a single MP4.
 
-## Quick start
+## Install
 
-With the CLI installed, paste a recording URL into the interactive prompt or supply it directly. In the examples below replace `URL` with the full playback URL. Quote it so your shell preserves query parameters.
+Choose a binary for your OS and CPU. Use amd64 for Intel or AMD, arm64 for Apple Silicon and other 64-bit ARM machines. Darwin means macOS. Check the binary against SHA256SUMS before use. Release binaries are unsigned.
 
-```sh
-bbb
-bbb "URL"
-bbb --file lectures.txt --dry-run
-bbb --file lectures.txt --output lectures --jobs 5
-```
+Install FFmpeg on PATH, put it next to the executable or supply `--ffmpeg PATH`. FFmpeg is a separate dependency for media checks. Previewing a list does not require FFmpeg.
 
-On Windows, use `.\bbb.exe` in PowerShell if you have a standalone build. No recording or file is selected by default. Relative paths start in the current directory.
-
-## Installation from source
-
-Requires Python 3.10+ and FFmpeg on PATH. The optional Python package `imageio-ffmpeg` can provide the binary instead. Run these commands in the repository root.
-
-### Linux (Ubuntu)
+### Linux
 
 ```sh
-sudo apt install python3-venv ffmpeg
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install .
-bbb --version
+sudo apt install ffmpeg  # Debian or Ubuntu
+install -Dm755 bbb-linux-amd64 "$HOME/.local/bin/bbb"
+"$HOME/.local/bin/bbb" --help
 ```
 
-### Windows (PowerShell)
+### macOS
+
+```sh
+brew install ffmpeg
+chmod +x bbb-darwin-arm64
+./bbb-darwin-arm64 --help
+```
+
+Use the amd64 build on Intel Macs. If macOS blocks an unsigned build, you can build locally from reviewed source.
+
+### Windows
+
+Rename the matching executable to `bbb.exe`. Put `ffmpeg.exe` beside it or install FFmpeg on PATH. Use PowerShell from that directory.
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install . imageio-ffmpeg
-.\.venv\Scripts\bbb.exe --help
+.\bbb.exe
+.\bbb.exe --dry-run -f lectures.txt
+.\bbb.exe -f lectures.txt -o "D:\Lectures"
 ```
 
-You can also run `python download_bbb.py` from the checkout with FFmpeg available. Keep `bbb_input.py` beside it.
+## Usage
 
-## Inputs
+Run without arguments for an interactive prompt. Replace URL with the complete playback URL. Quote links so the shell preserves query parameters.
 
-Use one source per invocation. Both positional and explicit forms work.
+```sh
+bbb "URL"
+bbb --url "URL"
+bbb lectures.txt
+bbb --file lectures.txt --dry-run
+bbb -f lectures.txt --only 3
+bbb -f lectures.txt -j 5 -o lectures
+cat lectures.txt | bbb -
+bbb --help
+```
 
-| Task | Command |
-| --- | --- |
-| One recording | `bbb --url "URL"` |
-| All recordings in a file | `bbb lectures.txt` |
-| Check a file without network access or writes | `bbb -f lectures.txt --dry-run` |
-| Third non-comment entry | `bbb -f lectures.txt --only 3` |
-| Read from stdin on Linux | `cat lectures.txt \| bbb -` |
-| Read from stdin in PowerShell | `Get-Content lectures.txt \| .\bbb.exe -` |
-| Set output directory and transfer count | `bbb -f lectures.txt -o "My lectures" -j 4` |
-| Include a trusted offline player | `bbb "URL" --jar "/path/to/FaraRoom.jar"` |
+A UTF-8 input file has one link per line. Blank lines and lines beginning with # are ignored. Normal and reversed URLs are accepted. Duplicate recordings from the same origin are skipped. Invalid entries are reported by original line number. Selection with `--only` counts non-comment entries before deduplication. See [synthetic examples](examples/links.example).
 
-Use one URL per line. Blank lines and lines beginning with `#` are ignored. Reversed links also work. See [sample input](examples/links.example) for synthetic examples. Duplicate recordings from the same origin are downloaded once. Invalid entries are reported by original line number and valid entries continue. Selection with `--only` happens before deduplication.
+The downloader accepts a 40-character alphanumeric recording ID followed by a hyphen and a 13-digit timestamp in the URL path or meetingId parameter. It requests /presentation/ID/ on the same origin. It cannot sign in, forward private query tokens or handle every custom BBB deployment. Dry runs validate syntax only.
 
-Supported links contain a 40-character alphanumeric recording identifier followed by a hyphen and a 13-digit timestamp in the path or the `meetingId` query parameter. Downloads use the same origin's `/presentation/<id>/` endpoint. Signed links, private sessions requiring login, other recording formats and custom asset prefixes may not work. The tool does not sign in or forward query tokens. Dry runs check syntax only.
+## Offline use
 
-## Output and playback
+Output defaults to ./downloads relative to your working directory. Each recording gets a stable UTC date and hash folder. Look under presentation/ID/video for webcam footage, which often includes audio. Slides and desktop sharing can be separate.
 
-Each recording gets a stable directory under `./downloads` named with its UTC recording date and a short hash. Keep the directory structure intact. The audio may be embedded in `video/webcams.webm`. Opening that file alone will not display separately stored slides.
+For synchronized playback supply a trusted FaraRoom 2.0 downloader archive using `--jar PATH` or BBB_PLAYER_JAR. A single matching JAR in BBB Downloader/*/ beside the executable is detected automatically. Use `--no-player` to skip this step. With Java installed, enter the session directory and run `java -jar viewer.jar`. The external player is not distributed here. Its compatibility varies by platform and BBB version.
 
-The optional FaraRoom 2.0 player is supplied by the user. Pass `--jar` or set `BBB_PLAYER_JAR`. The standalone Windows build also looks for a FaraRoom downloader JAR under `BBB Downloader` beside the executable. Use `--no-player` for assets only. To play a session with the extracted viewer, install Java, change into its session directory and run `java -jar viewer.jar`. Viewer compatibility depends on your platform and BBB version.
+## Reliability
 
-## Reliability and reports
+Sessions run sequentially with 1–32 parallel requests per session (default 5). Progress estimates use completed file counts. Repeat the command to resume. Partial transfers require server range support and an ETag or Last-Modified validator. Transient errors receive three retries. Previously verified assets are checked against SHA-256 in go-manifest.json. Use one process per output directory.
 
-- Recordings run sequentially with 1–32 parallel transfers per recording (default 5). Higher concurrency may trigger rate limits. The terminal ETA uses completed file counts, including unavailable alternatives.
-- Repeat a command to resume. The downloader checks saved SHA-256 hashes and resumes partial transfers when the server supports ranges and supplies a strong ETag or Last-Modified header. Otherwise it restarts that file. Transient errors receive up to three retries. Do not run two processes against the same output folder.
-- FFmpeg decodes media locally. The downloader checks for audio, compares media end time with available playback metadata, checks referenced slides and verifies screen recordings when events are present. This cannot guarantee perfect synchronization, audible speech or viewer compatibility.
-- Each folder contains a cache manifest. The latest run writes `report.json` in the output directory. Missing optional alternatives (404/410) are listed as absent. A missing required file or an unverified transfer prevents success.
+FFmpeg decodes media locally. The downloader checks required references, audio presence, approximate playback duration and screen-sharing assets. These checks cannot guarantee audible speech or synchronization. Optional formats may return 404 or 410. The latest report.json records success, incomplete and failed sessions. Exit codes are 0 for success, 1 for runtime or download failures and 2 for invalid input or setup.
 
-| Exit code | Meaning |
-| --- | --- |
-| 0 | All selected jobs succeeded or dry run found no input errors |
-| 1 | At least one job failed or was incomplete, or a runtime error occurred |
-| 2 | Invalid arguments, unusable input or invalid dry run |
-| 130 | Interrupted |
+## Development
 
-## Privacy and development
+Requires Go 1.22 or newer and FFmpeg for the integration test. There are no external Go dependencies.
 
-Use only recordings you have permission to save. Keep links, reports and session folders private. For development, see [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).
+```sh
+go test -v ./...
+go vet ./...
+go build -o bbb .
+sh build.sh
+```
+
+The Linux release script cross-compiles all six targets and creates SHA256SUMS under dist/. See [Contributing](CONTRIBUTING.md) and [Security](SECURITY.md).

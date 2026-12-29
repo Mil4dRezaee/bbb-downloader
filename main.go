@@ -9,7 +9,7 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"os/exec"
+
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const version = "2.0.0"
+const version = "2.0.1"
 
 var idPattern = regexp.MustCompile("^[A-Za-z0-9]{40}-[0-9]{13}$")
 
@@ -219,15 +219,11 @@ func run() int {
 	}
 	self, _ := os.Executable()
 	dir := filepath.Dir(self)
-	if o.ff == "" {
-		o.ff, _ = exec.LookPath("ffmpeg")
-		if o.ff == "" {
-			o.ff, _ = exec.LookPath(filepath.Join(dir, "ffmpeg"))
-		}
+	resolved, lookupErr := resolveFFmpeg(o.ff, self)
+	if lookupErr != nil {
+		return bad(lookupErr)
 	}
-	if _, e := exec.LookPath(o.ff); e != nil {
-		return bad("install FFmpeg or specify --ffmpeg PATH")
-	}
+	o.ff = resolved
 	if !noPlayer && o.jar == "" {
 		o.jar = os.Getenv("BBB_PLAYER_JAR")
 		if o.jar == "" {

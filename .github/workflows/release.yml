@@ -1,0 +1,32 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: go vet ./... && go test -v ./...
+      - run: sh build.sh
+      - name: Publish binaries and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "v$(dist/bbb-linux-amd64 --version | cut -d' ' -f2)" = "$GITHUB_REF_NAME"
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/bbb-* dist/SHA256SUMS \
+            --verify-tag --title "BBB Downloader $GITHUB_REF_NAME" \
+            --notes "Download the binary for your OS and CPU. Darwin means macOS. Use amd64 for Intel/AMD or arm64 for Apple Silicon and other ARM64 devices. FFmpeg is required separately. See the README for setup instructions."

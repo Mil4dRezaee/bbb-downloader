@@ -4,9 +4,9 @@ A Go command-line tool that saves BigBlueButton presentations for offline use. D
 
 ## Install
 
-Choose a binary for your OS and CPU. Use amd64 for Intel or AMD, arm64 for Apple Silicon and other 64-bit ARM machines. Darwin means macOS. Check the binary against SHA256SUMS before use. Release binaries are unsigned.
+[Download the latest release](https://github.com/Mil4dRezaee/bbb-downloader/releases/latest) and expand **Assets**. No Go installation is required. Choose a binary for your OS and CPU. Use amd64 for Intel or AMD, arm64 for Apple Silicon and other 64-bit ARM machines. Darwin means macOS. Check the binary against SHA256SUMS before use. Release binaries are unsigned.
 
-Install FFmpeg on PATH, put it next to the executable or supply `--ffmpeg PATH`. FFmpeg is a separate dependency for media checks. Previewing a list does not require FFmpeg.
+The search order is an explicit `--ffmpeg PATH`, then `ffmpeg.exe` (Windows) or `ffmpeg` (Linux and macOS) beside the running program, then PATH. A bad explicit path fails immediately. Only put trusted binaries in the application folder. FFmpeg is a separate dependency for media checks. Previewing a list does not require FFmpeg.
 
 ### Linux
 

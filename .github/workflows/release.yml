@@ -27,6 +27,7 @@ jobs:
           set -eu
           test "v$(dist/bbb-linux-amd64 --version | cut -d' ' -f2)" = "$GITHUB_REF_NAME"
           (cd dist && sha256sum -c SHA256SUMS)
+          sh .github/release-notes.sh > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" dist/bbb-* dist/SHA256SUMS \
             --verify-tag --title "BBB Downloader $GITHUB_REF_NAME" \
-            --notes "Download the binary for your OS and CPU. Darwin means macOS. Use amd64 for Intel/AMD or arm64 for Apple Silicon and other ARM64 devices. FFmpeg is required separately. See the README for setup instructions."
+            --notes-file "$RUNNER_TEMP/notes.md"

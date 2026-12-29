@@ -6,12 +6,26 @@ A Go command-line tool that saves BigBlueButton presentations for offline use. D
 
 [Download the latest release](https://github.com/Mil4dRezaee/bbb-downloader/releases/latest) and expand **Assets**. No Go installation is required. Choose a binary for your OS and CPU. Use amd64 for Intel or AMD, arm64 for Apple Silicon and other 64-bit ARM machines. Darwin means macOS. Check the binary against SHA256SUMS before use. Release binaries are unsigned.
 
-The search order is an explicit `--ffmpeg PATH`, then `ffmpeg.exe` (Windows) or `ffmpeg` (Linux and macOS) beside the running program, then PATH. A bad explicit path fails immediately. Only put trusted binaries in the application folder. FFmpeg is a separate dependency for media checks. Previewing a list does not require FFmpeg.
+## Get FFmpeg
+
+**FFmpeg is required for downloads.** It is installed separately. You can use `--dry-run` without it.
+
+| Platform | Get FFmpeg | Setup |
+| --- | --- | --- |
+| Windows x64 (Intel or AMD) | [Download Essentials ZIP from Gyan](https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip) | Extract the ZIP and copy `bin/ffmpeg.exe` beside `bbb.exe`. |
+| Windows ARM64 | [FFmpeg Builds for ARM64](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/latest) | Choose **Windows (arm64) → GPL, static**. Extract the ZIP and copy `bin/ffmpeg.exe` beside `bbb.exe`. |
+| macOS (Intel or Apple Silicon) | [FFmpeg via Homebrew](https://formulae.brew.sh/formula/ffmpeg) | Install [Homebrew](https://brew.sh/) if needed, then run `brew install ffmpeg`. |
+| Linux (x64 or ARM64) | [Linux packages and static builds](https://ffmpeg.org/download.html#build-linux) | On Debian or Ubuntu, run `sudo apt install ffmpeg`. For other distributions, choose your package or a matching static build. |
+
+To verify the installation, run `ffmpeg -version`. If you copied the Windows executable beside `bbb.exe`, open PowerShell in that folder and run `.\ffmpeg.exe -version` instead. No PATH change is needed for this setup.
+
+## Run BBB Downloader
+
+The search order is an explicit `--ffmpeg PATH`, then `ffmpeg.exe` (Windows) or `ffmpeg` (Linux and macOS) beside the running program, then PATH. A bad explicit path fails immediately. Only put trusted binaries in the application folder.
 
 ### Linux
 
 ```sh
-sudo apt install ffmpeg  # Debian or Ubuntu
 install -Dm755 bbb-linux-amd64 "$HOME/.local/bin/bbb"
 "$HOME/.local/bin/bbb" --help
 ```
@@ -19,7 +33,6 @@ install -Dm755 bbb-linux-amd64 "$HOME/.local/bin/bbb"
 ### macOS
 
 ```sh
-brew install ffmpeg
 chmod +x bbb-darwin-arm64
 ./bbb-darwin-arm64 --help
 ```
